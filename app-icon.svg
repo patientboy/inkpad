@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <linearGradient id="glass" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7aa2ff"/>
+      <stop offset="1" stop-color="#b07cff"/>
+    </linearGradient>
+    <linearGradient id="lip" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#5b7cff"/>
+      <stop offset="1" stop-color="#8f62f5"/>
+    </linearGradient>
+    <linearGradient id="ink" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3b33e0"/>
+      <stop offset="1" stop-color="#5a1fb8"/>
+    </linearGradient>
+    <path id="body" d="M388 440 H636 C636 506 908 516 908 664 V806 C908 868 858 918 796 918 H228 C166 918 116 868 116 806 V664 C116 516 388 506 388 440 Z"/>
+    <clipPath id="inside"><use href="#body"/></clipPath>
+  </defs>
+
+  <!-- neck and lip -->
+  <rect x="402" y="300" width="220" height="160" rx="18" fill="url(#glass)"/>
+  <rect x="352" y="226" width="320" height="108" rx="40" fill="url(#lip)"/>
+
+  <!-- body -->
+  <use href="#body" fill="url(#glass)"/>
+  <g clip-path="url(#inside)">
+    <path fill="url(#ink)" d="M96 676 C 240 620, 372 730, 512 676 S 784 620, 928 676 V 940 H 96 Z"/>
+  </g>
+
+  <!-- glass highlight -->
+  <path d="M206 724 V 694 C 206 636 248 596 318 572" fill="none" stroke="#fff" stroke-width="40" stroke-linecap="round" stroke-opacity="0.9"/>
+  <rect x="446" y="346" width="28" height="92" rx="14" fill="#fff" fill-opacity="0.55"/>
+</svg>

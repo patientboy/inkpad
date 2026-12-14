@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Inkpad</title>
+    <link rel="stylesheet" href="/src/styles.css" />
+  </head>
+  <body>
+    <div id="app" data-view="split">
+      <header class="toolbar">
+        <div class="group">
+          <button class="btn" data-cmd="new" title="New (Ctrl+N)"><i data-lucide="file-plus"></i></button>
+          <button class="btn" data-cmd="open" title="Open (Ctrl+O)"><i data-lucide="folder-open"></i></button>
+          <button class="btn" data-cmd="save" title="Save (Ctrl+S)"><i data-lucide="save"></i></button>
+          <button class="btn" data-cmd="export" title="Export as HTML (Ctrl+Shift+E)"><i data-lucide="file-output"></i></button>
+        </div>
+        <div class="sep"></div>
+        <div class="group format-group">
+          <button class="btn" data-cmd="heading" title="Heading (Ctrl+H)"><i data-lucide="heading"></i></button>
+          <button class="btn" data-cmd="bold" title="Bold (Ctrl+B)"><i data-lucide="bold"></i></button>
+          <button class="btn" data-cmd="italic" title="Italic (Ctrl+I)"><i data-lucide="italic"></i></button>
+          <button class="btn" data-cmd="strike" title="Strikethrough (Ctrl+Shift+X)"><i data-lucide="strikethrough"></i></button>
+          <button class="btn" data-cmd="code" title="Inline code (Ctrl+`)"><i data-lucide="code"></i></button>
+          <button class="btn" data-cmd="link" title="Link (Ctrl+K)"><i data-lucide="link"></i></button>
+          <button class="btn" data-cmd="image" title="Image"><i data-lucide="image"></i></button>
+          <div class="sep thin"></div>
+          <button class="btn" data-cmd="ul" title="Bulleted list"><i data-lucide="list"></i></button>
+          <button class="btn" data-cmd="ol" title="Numbered list"><i data-lucide="list-ordered"></i></button>
+          <button class="btn" data-cmd="task" title="Task list"><i data-lucide="list-checks"></i></button>
+          <button class="btn" data-cmd="quote" title="Quote"><i data-lucide="text-quote"></i></button>
+          <button class="btn" data-cmd="codeblock" title="Code block"><i data-lucide="square-code"></i></button>
+          <button class="btn" data-cmd="table" title="Table"><i data-lucide="table"></i></button>
+          <button class="btn" data-cmd="hr" title="Divider"><i data-lucide="minus"></i></button>
+        </div>
+        <div class="spacer"></div>
+        <div class="segmented" role="tablist" aria-label="View">
+          <button data-view="edit" title="Editor only (Ctrl+1)"><i data-lucide="pencil-line"></i><span>Edit</span></button>
+          <button data-view="split" title="Side by side (Ctrl+2)"><i data-lucide="columns-2"></i><span>Split</span></button>
+          <button data-view="preview" title="Reader (Ctrl+3)"><i data-lucide="book-open"></i><span>Read</span></button>
+        </div>
+        <div class="sep"></div>
+        <div class="group">
+          <button class="btn" data-cmd="outline" title="Sidebar (Ctrl+\)"><i data-lucide="panel-left"></i></button>
+          <button class="btn" data-cmd="font" title="Font"><i data-lucide="type"></i></button>
+          <button class="btn" data-cmd="theme" title="Theme"><i data-lucide="sun-moon"></i></button>
+        </div>
+      </header>
+
+      <main class="workspace">
+        <aside class="sidebar">
+          <div class="side-tabs" role="tablist">
+            <button data-tab="files" role="tab">Files</button>
+            <button data-tab="outline" role="tab">Outline</button>
+          </div>
+          <section class="side-panel" data-panel="files">
+            <div class="files-head">
+              <span id="folder-name" class="folder-name">No folder open</span>
+              <button class="mini" data-files-cmd="newNote" title="New note in this folder"><i data-lucide="file-plus"></i></button>
+              <button class="mini" data-files-cmd="openFolder" title="Open folder (Ctrl+Shift+O)"><i data-lucide="folder-open"></i></button>
+              <button class="mini" data-files-cmd="refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
+              <button class="mini" data-files-cmd="collapse" title="Collapse folders"><i data-lucide="chevrons-down-up"></i></button>
+            </div>
+            <label class="files-filter">
+              <i data-lucide="search"></i>
+              <input id="file-filter" placeholder="Find a file" spellcheck="false" autocomplete="off" />
+            </label>
+            <nav id="file-tree" class="file-tree"></nav>
+          </section>
+          <section class="side-panel" data-panel="outline">
+            <nav id="outline-list"></nav>
+          </section>
+        </aside>
+        <div class="panes">
+          <section class="pane editor-pane"><div id="editor"></div></section>
+          <div class="splitter" title="Drag to resize"></div>
+          <section class="pane preview-pane">
+            <article id="preview" class="markdown-body"></article>
+          </section>
+        </div>
+      </main>
+
+      <footer class="statusbar">
+        <span class="file"><span class="dot" id="dirty-dot"></span><span id="file-name">Untitled</span></span>
+        <span class="spacer"></span>
+        <span id="cursor-pos">Ln 1, Col 1</span>
+        <span id="word-count">0 words</span>
+        <span id="read-time">&lt; 1 min read</span>
+        <span id="zoom-level" title="Ctrl + / Ctrl − / Ctrl 0">100%</span>
+        <span>Markdown</span>
+      </footer>
+
+      <div class="font-menu" id="font-menu" role="menu">
+        <div class="font-menu-title">Writing font</div>
+        <button class="font-option" data-font="sans" role="menuitemradio">
+          <span class="sample" style="font-family: var(--font-ui)">Aa</span>
+          <span class="label">Sans<small>Segoe UI Variable</small></span><i data-lucide="check" class="check"></i>
+        </button>
+        <button class="font-option" data-font="serif" role="menuitemradio">
+          <span class="sample" style="font-family: var(--font-serif)">Aa</span>
+          <span class="label">Serif<small>Literata — editor and reader</small></span><i data-lucide="check" class="check"></i>
+        </button>
+        <button class="font-option" data-font="mono" role="menuitemradio">
+          <span class="sample" style="font-family: var(--font-mono); font-size: 17px">Aa</span>
+          <span class="label">Mono<small>JetBrains Mono</small></span><i data-lucide="check" class="check"></i>
+        </button>
+      </div>
+
+      <div class="drop-overlay"><div><i data-lucide="file-down"></i><p>Drop to open</p></div></div>
+    </div>
+
+    <dialog id="dialog" class="content-dialog">
+      <h2 id="dialog-title"></h2>
+      <p id="dialog-body"></p>
+      <div class="dialog-actions" id="dialog-actions"></div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
