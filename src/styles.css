@@ -1,7 +1,7 @@
 /* ============ Design tokens (Fluent / Windows 11) ============ */
 :root {
-  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
-  --font-display: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, 'Ubuntu', 'Cantarell', sans-serif;
+  --font-display: 'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, 'Ubuntu', 'Cantarell', sans-serif;
   --font-mono: 'JetBrains Mono Variable', 'Cascadia Mono', Consolas, monospace;
   --font-serif: 'Literata Variable', 'Sitka Text', Georgia, serif;
   --zoom: 1;
@@ -473,13 +473,20 @@ button { font: inherit; color: inherit; }
 .side-panel.active { display: flex; }
 
 /* ---- File browser ---- */
-.files-head { display: flex; align-items: center; gap: 0; padding: 0 2px 6px 10px; flex: none; }
+.files-head { display: flex; align-items: center; gap: 0; padding: 0 2px 6px 2px; flex: none; }
 .folder-name {
   flex: 1; min-width: 0;
+  display: flex; align-items: center; gap: 4px;
+  height: 26px; padding: 0 6px; margin-right: 2px;
+  border: 0; border-radius: 4px; background: transparent; text-align: left;
   font-size: 12px; font-weight: 600; color: var(--text-muted);
   text-transform: uppercase; letter-spacing: 0.04em;
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  white-space: nowrap; overflow: hidden;
 }
+.folder-name span { overflow: hidden; text-overflow: ellipsis; }
+.folder-name svg { width: 13px; height: 13px; flex: none; opacity: 0.7; }
+.folder-name:hover:not(:disabled) { background: var(--fill-hover); color: var(--text); }
+.folder-name:disabled svg { display: none; }
 .mini {
   width: 26px; height: 26px; flex: none;
   display: grid; place-items: center;
@@ -543,3 +550,38 @@ button { font: inherit; color: inherit; }
   background: var(--accent-fill); color: var(--on-accent);
 }
 .accent-btn:hover { filter: brightness(1.08); }
+
+/* ---- macOS: content under the overlay title bar ---- */
+html.mac .toolbar { padding-left: 86px; }
+html.mac #app { grid-template-rows: 52px 1fr 30px; }
+
+/* ---- Context menu ---- */
+.ctx-menu {
+  position: fixed;
+  min-width: 200px; max-width: 360px;
+  padding: 4px;
+  border-radius: 8px;
+  background: var(--surface-2);
+  box-shadow: var(--shadow);
+  z-index: 30;
+  opacity: 0; transform: translateY(-4px);
+  transition: opacity 0.12s ease, transform 0.18s var(--ease);
+}
+.ctx-menu.open { opacity: 1; transform: none; }
+.ctx-item {
+  display: flex; align-items: center; gap: 16px;
+  width: 100%; height: 30px;
+  padding: 0 12px;
+  border: 0; border-radius: 4px;
+  background: transparent;
+  font-size: 13px; text-align: left;
+}
+.ctx-item span { flex: none; white-space: nowrap; }
+.ctx-item small { flex: 1; min-width: 0; text-align: right; font-size: 11.5px; color: var(--text-faint); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; direction: rtl; }
+.ctx-item:hover, .ctx-item:focus-visible { background: var(--fill-hover); outline: none; }
+.ctx-item.danger { color: #c42b1c; }
+:root[data-theme='dark'] .ctx-item.danger { color: #ff99a4; }
+.ctx-item:disabled { opacity: 0.45; }
+.ctx-sep { height: 1px; margin: 4px 2px; background: var(--stroke-strong); }
+.dialog-actions button.danger { background: #c42b1c; color: #fff; border-color: transparent; }
+.dialog-actions button.danger:hover { filter: brightness(1.1); }

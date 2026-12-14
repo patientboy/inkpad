@@ -19,7 +19,7 @@
 
   max-width: 760px;
   margin: 0 auto;
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, 'Ubuntu', 'Cantarell', sans-serif;
   font-size: calc(16px * var(--zoom, 1));
   line-height: 1.72;
   color: var(--mb-text);
@@ -52,7 +52,7 @@
 
 .markdown-body h1, .markdown-body h2, .markdown-body h3,
 .markdown-body h4, .markdown-body h5, .markdown-body h6 {
-  font-family: 'Segoe UI Variable Display', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Display', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, 'Ubuntu', 'Cantarell', sans-serif;
   font-weight: 650;
   line-height: 1.25;
   margin: 1.8em 0 0.6em;
@@ -133,7 +133,7 @@
   color: var(--mb-muted);
   border-bottom: 1px solid var(--mb-border);
   background: var(--mb-code-bg);
-  font-family: 'Segoe UI Variable Text', 'Segoe UI', system-ui, sans-serif;
+  font-family: 'Segoe UI Variable Text', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, 'Ubuntu', 'Cantarell', sans-serif;
 }
 .markdown-body .copy-btn {
   border: 0; border-radius: 4px;

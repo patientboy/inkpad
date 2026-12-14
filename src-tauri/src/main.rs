@@ -4,6 +4,10 @@
 use serde::Serialize;
 use std::fs;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+/// A file the OS asked us to open before the page was ready to receive it (macOS "Open with").
+struct PendingFile(Mutex<Option<String>>);
 
 const SKIP_DIRS: &[&str] = &["node_modules", "target", "$RECYCLE.BIN", "System Volume Information"];
 const MD_EXTS: &[&str] = &["md", "markdown", "mdown", "mkd"];
@@ -43,9 +47,12 @@ fn write_file(path: String, contents: String) -> Result<(), String> {
     fs::write(&path, contents).map_err(|e| e.to_string())
 }
 
-/// The file passed on the command line (e.g. "Open with Inkpad"), if any.
+/// The file to open at startup: from macOS "Open with", or from the command line (Windows, Linux).
 #[tauri::command]
-fn initial_file() -> Option<String> {
+fn initial_file(pending: tauri::State<PendingFile>) -> Option<String> {
+    if let Some(p) = pending.0.lock().ok().and_then(|mut g| g.take()) {
+        return Some(p);
+    }
     std::env::args()
         .skip(1)
         .find(|a| !a.starts_with('-') && Path::new(a).is_file())
@@ -116,11 +123,39 @@ fn create_note(dir: String) -> Result<String, String> {
     Err("Couldn't find a free file name".into())
 }
 
+/// Move a file to the Recycle Bin / Trash (recoverable). Folders are refused.
+#[tauri::command]
+fn trash_file(path: String) -> Result<(), String> {
+    let p = Path::new(&path);
+    if !p.is_file() {
+        return Err("Only files can be deleted here.".into());
+    }
+    trash::delete(p).map_err(|e| e.to_string())
+}
+
 fn main() {
-    tauri::Builder::default()
+    let app = tauri::Builder::default()
+        .manage(PendingFile(Mutex::new(None)))
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![read_file, write_file, initial_file, list_dir, find_files, create_note])
-        .run(tauri::generate_context!())
-        .expect("error while running Inkpad");
+        .invoke_handler(tauri::generate_handler![read_file, write_file, initial_file, list_dir, find_files, create_note, trash_file])
+        .build(tauri::generate_context!())
+        .expect("error while building Inkpad");
+
+    app.run(|_handle, _event| {
+        // macOS delivers files opened from Finder as an event rather than as arguments.
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Opened { urls } = &_event {
+            use tauri::{Emitter, Manager};
+            for url in urls {
+                if let Ok(path) = url.to_file_path() {
+                    let path = path.to_string_lossy().into_owned();
+                    if let Ok(mut g) = _handle.state::<PendingFile>().0.lock() {
+                        *g = Some(path.clone());
+                    }
+                    let _ = _handle.emit("open-file", path);
+                }
+            }
+        }
+    });
 }

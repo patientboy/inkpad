@@ -1,18 +1,22 @@
 import { createIcons, FilePlus, FolderOpen, Save, FileOutput, Heading, Bold, Italic, Strikethrough, Code, Link, Image,
   List, ListOrdered, ListChecks, TextQuote, SquareCode, Table, Minus, PencilLine, Columns2, BookOpen, PanelLeft,
-  SunMoon, Sun, Moon, FileDown, Type, Check, RefreshCw, ChevronsDownUp, Search } from 'lucide';
+  SunMoon, Sun, Moon, FileDown, Type, Check, RefreshCw, ChevronsDownUp, Search, ArrowUp, ChevronDown } from 'lucide';
 import { createFileBrowser } from './files.js';
+import { showMenu } from './menu.js';
 import '@fontsource-variable/literata';
 import '@fontsource-variable/literata/wght-italic.css';
 import '@fontsource-variable/jetbrains-mono';
 import '@fontsource-variable/jetbrains-mono/wght-italic.css';
 import { createEditor, commands } from './editor.js';
-import { render } from './markdown.js';
+import { render, resolvePath, sepOf } from './markdown.js';
 import { welcome } from './welcome.js';
 import markdownCss from './markdown.css?raw';
 import './markdown.css';
 
 const isTauri = '__TAURI_INTERNALS__' in window;
+const platform = /Mac/i.test(navigator.platform || navigator.userAgent) ? 'mac' : /Linux/i.test(navigator.userAgent) ? 'linux' : 'windows';
+document.documentElement.classList.add(platform);
+const MOD = platform === 'mac' ? '⌘' : 'Ctrl';
 const tauri = isTauri ? {
   core: await import('@tauri-apps/api/core'),
   window: await import('@tauri-apps/api/window'),
@@ -39,7 +43,7 @@ let headings = [];
 /* ---------------- Icons ---------------- */
 const iconSet = { FilePlus, FolderOpen, Save, FileOutput, Heading, Bold, Italic, Strikethrough, Code, Link, Image, List,
   ListOrdered, ListChecks, TextQuote, SquareCode, Table, Minus, PencilLine, Columns2, BookOpen, PanelLeft, SunMoon, Sun,
-  Moon, FileDown, Type, Check, RefreshCw, ChevronsDownUp, Search };
+  Moon, FileDown, Type, Check, RefreshCw, ChevronsDownUp, Search, ArrowUp, ChevronDown };
 const drawIcons = () => createIcons({ icons: iconSet, attrs: { 'stroke-width': 1.75 } });
 
 /* ---------------- Editor ---------------- */
@@ -85,7 +89,35 @@ const files = createFileBrowser({
   onOpen: (path) => openFile(path),
   getCurrentPath: () => doc.path,
   onRootChange: (dir) => { prefs.folder = dir; savePrefs(); },
+  showMenu,
+  onDelete: (path) => deleteFile(path),
+  onReveal: (path) => (isTauri ? tauri.opener.revealItemInDir(path).catch(showError) : null),
+  onNewNote: () => newNote(),
+  onPickFolder: () => openFolder(),
+  labels: {
+    reveal: { windows: 'Show in File Explorer', mac: 'Show in Finder', linux: 'Show in file manager' }[platform],
+    deleteKey: platform === 'mac' ? '⌘⌫' : 'Del',
+  },
 });
+
+const TRASH = platform === 'windows' ? 'Recycle Bin' : 'Trash';
+async function deleteFile(path) {
+  const name = path.split(/[\\/]/).pop();
+  const choice = await showDialog('Delete file?', `“${name}” will be moved to the ${TRASH}. You can restore it from there.`, [
+    { label: 'Delete', value: 'delete', primary: true, danger: true },
+    { label: 'Cancel', value: 'cancel' },
+  ]);
+  if (choice !== 'delete') return false;
+  try {
+    await (isTauri ? tauri.core.invoke('trash_file', { path }) : mockInvoke('trash_file', { path }));
+  } catch (e) {
+    showError(e);
+    return false;
+  }
+  // The open document was deleted: close it.
+  if (doc.path && doc.path.toLowerCase() === path.toLowerCase()) loadDocument('', null);
+  return true;
+}
 
 function setSideTab(tab) {
   prefs.sideTab = tab;
@@ -124,13 +156,13 @@ async function newNote() {
 $('.sidebar').addEventListener('click', (e) => {
   const b = e.target.closest('[data-files-cmd]');
   if (!b) return;
-  ({ openFolder, newNote, refresh: () => files.refresh(), collapse: () => files.collapseAll() })[b.dataset.filesCmd]?.();
+  ({ openFolder, newNote, up: () => files.up(), refresh: () => files.refresh(), collapse: () => files.collapseAll() })[b.dataset.filesCmd]?.();
 });
 window.addEventListener('focus', () => files.refresh());
 
 // Sample data so the UI can be previewed in a plain browser.
 function mockInvoke(cmd, args) {
-  const fake = {
+  const fake = mockInvoke.fake || (mockInvoke.fake = {
     'C:\\Notes': [
       { name: 'Projects', path: 'C:\\Notes\\Projects', is_dir: true },
       { name: 'Journal', path: 'C:\\Notes\\Journal', is_dir: true },
@@ -142,7 +174,8 @@ function mockInvoke(cmd, args) {
       { name: 'Website.md', path: 'C:\\Notes\\Projects\\Website.md', is_dir: false },
     ],
     'C:\\Notes\\Journal': [],
-  };
+  });
+  if (cmd === 'trash_file') { for (const k in fake) fake[k] = fake[k].filter((e) => e.path !== args.path); mockInvoke.fake = fake; return Promise.resolve(); }
   if (cmd === 'list_dir') return Promise.resolve(fake[args.path] || []);
   if (cmd === 'find_files') {
     const all = Object.values(fake).flat().filter((e) => !e.is_dir && e.name.toLowerCase().includes(args.query.toLowerCase()));
@@ -300,7 +333,7 @@ function showDialog(title, body, buttons) {
     buttons.forEach((b) => {
       const el = document.createElement('button');
       el.textContent = b.label;
-      el.className = b.primary ? 'primary' : '';
+      el.className = b.danger ? 'danger' : b.primary ? 'primary' : '';
       el.onclick = () => { dialog.close(); resolve(b.value); };
       actions.appendChild(el);
     });
@@ -398,7 +431,7 @@ async function exportHtml() {
   const base = nameOf(doc.path).replace(/\.[^.]+$/, '') || 'Untitled';
   const path = await tauri.dialog.save({
     filters: [{ name: 'HTML', extensions: ['html'] }],
-    defaultPath: (dirOf(doc.path) ? dirOf(doc.path) + '\\' : '') + base + '.html',
+    defaultPath: (dirOf(doc.path) ? dirOf(doc.path) + sepOf(doc.path) : '') + base + '.html',
   });
   if (!path) return;
   const { html } = render(view.state.doc.toString(), {
@@ -409,7 +442,7 @@ async function exportHtml() {
   const page = `<!DOCTYPE html>
 <html lang="en" data-theme="light"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title.replace(/</g, '&lt;')}</title><style>
-body{margin:0;background:#fff;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+body{margin:0;background:#fff;font-family:"Segoe UI Variable Text","Segoe UI",-apple-system,BlinkMacSystemFont,system-ui,sans-serif}
 .code-head .copy-btn{display:none}
 ${markdownCss}</style></head>
 <body><article class="markdown-body" style="padding:48px 24px">${html}</article></body></html>`;
@@ -565,6 +598,7 @@ window.addEventListener('keydown', (e) => {
   const k = e.key.toLowerCase();
   // Block browser behaviours that would lose work or look out of place.
   if (k === 'f5' || (mod && k === 'r') || (mod && k === 'p') || (mod && k === 'u') || (mod && k === 'g' && e.shiftKey)) { e.preventDefault(); return; }
+  if (e.altKey && e.key === 'ArrowUp' && !mod) { e.preventDefault(); files.up(); return; }
   if (!mod) return;
   const map = {
     n: actions.new, o: e.shiftKey ? actions.openFolder : actions.open, s: e.shiftKey ? actions.saveAs : actions.save,
@@ -607,10 +641,7 @@ preview.addEventListener('click', async (e) => {
   } else if (/\.(md|markdown|mdown|mkd|txt)(#.*)?$/i.test(href) && doc.path) {
     // Follow links to other local markdown files
     const rel = href.replace(/#.*$/, '');
-    const parts = (dirOf(doc.path) + '\\' + decodeURI(rel).replace(/\//g, '\\')).split('\\');
-    const out = [];
-    for (const p of parts) { if (p === '..') out.pop(); else if (p && p !== '.') out.push(p); }
-    openFile(out.join('\\'));
+    openFile(resolvePath(dirOf(doc.path), rel));
   }
 });
 
@@ -626,6 +657,11 @@ if (isTauri) {
     }
   });
 
+  // macOS: files opened from Finder while Inkpad is running.
+  (await import('@tauri-apps/api/event')).listen('open-file', (e) => {
+    if (e.payload && e.payload !== doc.path) openFile(e.payload);
+  });
+
   const win = tauri.window.getCurrentWindow();
   win.onCloseRequested(async (event) => {
     if (!isDirty()) return;
@@ -635,7 +671,16 @@ if (isTauri) {
 }
 
 /* ---------------- Boot ---------------- */
-if (!isTauri) document.documentElement.classList.add('no-mica');
+// Linux has no translucent backdrop; macOS uses vibrancy and Windows uses Mica.
+if (!isTauri || platform === 'linux') document.documentElement.classList.add('no-mica');
+if (platform !== 'windows') {
+  // Show the platform's modifier key in tooltips. (Cmd+H is "Hide" on macOS, so the heading shortcut is Windows/Linux only.)
+  document.querySelectorAll('[title]').forEach((el) => {
+    el.title = el.title.replace(/Ctrl\+/g, MOD === '⌘' ? '⌘' : 'Ctrl+').replace(/ \(⌘H\)/, '');
+  });
+  if (platform === 'mac') document.querySelector('.font-option[data-font="sans"] small').textContent = 'San Francisco';
+  if (platform === 'linux') document.querySelector('.font-option[data-font="sans"] small').textContent = 'System sans-serif';
+}
 app.dataset.view = prefs.view;
 document.documentElement.style.setProperty('--zoom', prefs.zoom);
 setSplit(prefs.split);
@@ -659,6 +704,6 @@ if (startPath) {
     showError(e);
   }
 } else {
-  loadDocument(welcome, null);
+  loadDocument(platform === 'mac' ? welcome.replace(/Ctrl \+ /g, '⌘ ') : welcome, null);
 }
 requestAnimationFrame(() => document.body.classList.add('ready'));

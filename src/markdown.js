@@ -42,20 +42,24 @@ md.renderer.rules.fence = (tokens, idx, opts, env, self) => {
     `<button class="copy-btn" type="button">Copy</button></div>${html}</div>`;
 };
 
-/** Resolve a relative path against the open document's folder. */
-function resolvePath(dir, src) {
+/** Path separator used by a path: "/" on macOS/Linux, "\\" on Windows. */
+export const sepOf = (p) => (p && p.includes('/') && !p.includes('\\') ? '/' : '\\');
+
+/** Resolve a relative path against a folder, handling "." and "..". */
+export function resolvePath(dir, src) {
   if (!dir) return null;
-  const clean = decodeURI(src).replace(/\//g, '\\');
-  const parts = (dir + '\\' + clean).split('\\');
+  const sep = sepOf(dir);
+  const parts = (dir + sep + decodeURI(src)).split(/[\\/]/);
   const out = [];
   for (const p of parts) {
     if (p === '..') out.pop();
     else if (p !== '.' && p !== '') out.push(p);
   }
-  return out.join('\\');
+  return (sep === '/' ? '/' : '') + out.join(sep);
 }
 
-const isExternal = (url) => /^(https?:|mailto:|data:|asset:|blob:|#)/i.test(url) || /^[a-z]:[\\/]/i.test(url);
+const isAbsoluteFile = (url) => /^[a-z]:[\\/]/i.test(url) || url.startsWith('/');
+const isExternal = (url) => /^(https?:|mailto:|data:|asset:|blob:|#)/i.test(url) || isAbsoluteFile(url);
 
 /**
  * Render markdown to sanitized HTML.
@@ -82,7 +86,7 @@ export function render(source, { baseDir, toFileUrl }) {
           if (!isExternal(src)) {
             const abs = resolvePath(baseDir, src);
             if (abs) c.attrSet('src', toFileUrl(abs));
-          } else if (/^[a-z]:[\\/]/i.test(src)) {
+          } else if (isAbsoluteFile(src)) {
             c.attrSet('src', toFileUrl(src));
           }
         }
@@ -97,4 +101,3 @@ export function render(source, { baseDir, toFileUrl }) {
   return { html, headings };
 }
 
-export { resolvePath };

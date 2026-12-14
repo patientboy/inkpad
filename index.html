@@ -8,7 +8,7 @@
   </head>
   <body>
     <div id="app" data-view="split">
-      <header class="toolbar">
+      <header class="toolbar" data-tauri-drag-region>
         <div class="group">
           <button class="btn" data-cmd="new" title="New (Ctrl+N)"><i data-lucide="file-plus"></i></button>
           <button class="btn" data-cmd="open" title="Open (Ctrl+O)"><i data-lucide="folder-open"></i></button>
@@ -33,7 +33,7 @@
           <button class="btn" data-cmd="table" title="Table"><i data-lucide="table"></i></button>
           <button class="btn" data-cmd="hr" title="Divider"><i data-lucide="minus"></i></button>
         </div>
-        <div class="spacer"></div>
+        <div class="spacer" data-tauri-drag-region></div>
         <div class="segmented" role="tablist" aria-label="View">
           <button data-view="edit" title="Editor only (Ctrl+1)"><i data-lucide="pencil-line"></i><span>Edit</span></button>
           <button data-view="split" title="Side by side (Ctrl+2)"><i data-lucide="columns-2"></i><span>Split</span></button>
@@ -55,7 +55,8 @@
           </div>
           <section class="side-panel" data-panel="files">
             <div class="files-head">
-              <span id="folder-name" class="folder-name">No folder open</span>
+              <button class="mini" data-files-cmd="up" title="Parent folder (Alt+Up)"><i data-lucide="arrow-up"></i></button>
+              <button id="folder-name" class="folder-name"><span>No folder open</span><i data-lucide="chevron-down"></i></button>
               <button class="mini" data-files-cmd="newNote" title="New note in this folder"><i data-lucide="file-plus"></i></button>
               <button class="mini" data-files-cmd="openFolder" title="Open folder (Ctrl+Shift+O)"><i data-lucide="folder-open"></i></button>
               <button class="mini" data-files-cmd="refresh" title="Refresh"><i data-lucide="refresh-cw"></i></button>
